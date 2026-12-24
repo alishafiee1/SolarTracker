@@ -42,3 +42,6 @@ firmware/lib/web/panel_files.h
 
 # panel password saved by tools/save_password.py
 firmware/.panel_password
+
+# Claude card files (supervisor writes them, not committed)
+.cards/

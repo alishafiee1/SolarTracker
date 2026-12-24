@@ -1,0 +1,36 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit",
+      "Write",
+      "Grep",
+      "Glob",
+      "Bash(git:*)",
+      "Bash(graphify:*)",
+      "Bash(pio test:*)",
+      "Bash(pio run -d firmware -e esp32dev)",
+      "Bash(python:*)",
+      "Bash(py:*)",
+      "Bash(sed:*)",
+      "Bash(cat:*)",
+      "Bash(dir:*)",
+      "Bash(ls:*)"
+    ],
+    "deny": [
+      "Bash(rodo:*)",
+      "Bash(pio run*upload*)",
+      "Bash(python firmware/tools/ota_push.py*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git branch -D*)",
+      "Read(firmware/.panel_password)",
+      "Read(firmware/src/secrets.h)"
+    ]
+  },
+  "enabledPlugins": {
+    "design@synced": false,
+    "design@inline": false,
+    "anthropic-skills@inline": false
+  }
+}
