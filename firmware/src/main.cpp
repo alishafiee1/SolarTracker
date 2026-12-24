@@ -264,6 +264,8 @@ void loop() {
         in.angleDeg = angleProvider.angleDeg();
         in.angleOk = angleProvider.ok();
         in.angleOutOfRange = angleProvider.outOfRange();
+        in.angleFresh = angleProvider.freshInRange();
+        if (in.angleFresh && !in.angleOk) angleProvider.liveAngle(in.angleDeg);  // fault latched: the average is empty, use the live angle
         in.calibrated = angleProvider.calibrated();
         in.clockValid = cachedClockValid;
         in.utcEpoch = utcNow();

@@ -159,6 +159,8 @@ void AngleProvider::sample() {
     pushAngle(deg);
 }
 
+bool AngleProvider::freshInRange() const { return hasLive_ && fabsf(liveAngle_) <= kImplausibleDeg; }
+
 float AngleProvider::angleDeg() const {
     if (outOfRange_ && hasLive_) return liveAngle_;
     if (!calibrated_ || windowCount_ == 0) return 0.0f;

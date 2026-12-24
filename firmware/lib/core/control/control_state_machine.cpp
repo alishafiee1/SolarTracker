@@ -114,6 +114,12 @@ ActiveState ControlStateMachine::decide(const Inputs& in) {
         // One stow attempt is allowed after a stall or a move timeout when the wind asks for it (proposal step 7).
         const bool arm = fault_ == FaultCode::Stall || fault_ == FaultCode::MoveTimeout;
         if (in.windStow && arm && !stowFailed_) return ActiveState::Wind;
+        // The angle sensor is back with good data but the 30 s proof is not done: stow in the wind with that angle.
+        if (in.windStow && fault_ == FaultCode::AngleSensor && in.angleFresh && !in.angleOutOfRange && !stowFailed_) {
+            if (!recoverStowLogged_ && log_) log_->append(hal::EventType::StateChange, "wind stow during angle-sensor recovery");
+            recoverStowLogged_ = true;
+            return ActiveState::Wind;
+        }
         return ActiveState::Fault;
     }
     if (in.windStow) return ActiveState::Wind;
@@ -265,6 +271,7 @@ void ControlStateMachine::tick(uint32_t nowMs, const Inputs& in) {
 
     changeState(decide(in));
     if (!in.windStow || fault_ == FaultCode::None) stowFailed_ = false;  // a new wind episode gets a new attempt
+    if (!in.windStow) recoverStowLogged_ = false;
 
     hasTarget_ = false;
     inactiveReason_ = StatusText::Tracking;

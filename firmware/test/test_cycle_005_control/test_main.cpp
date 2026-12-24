@@ -443,8 +443,57 @@ static void state_changes_are_logged() {
     TEST_ASSERT_TRUE(found);
 }
 
+static bool logHas(Rig& r, const char* text) {
+    for (const auto& e : r.log.events())
+        if (e.first == hal::EventType::StateChange && strstr(e.second.c_str(), text)) return true;
+    return false;
+}
+
+static void wind_during_sensor_fault_without_fresh_angle_does_not_move() {
+    Rig r;
+    r.angle = 20.0f;
+    r.in.angleOk = false;
+    r.run(1000);
+    r.in.windStow = true;
+    r.in.angleFresh = false;
+    r.run(20000);
+    TEST_ASSERT_FALSE(r.relays.power());
+    TEST_ASSERT_EQUAL(static_cast<int>(FaultCode::AngleSensor), static_cast<int>(r.sm.fault()));
+    TEST_ASSERT_FLOAT_WITHIN(0.01f, 20.0f, r.angle);
+}
+
+static void wind_during_sensor_recovery_stows_with_the_fresh_angle() {
+    Rig r;
+    r.angle = 20.0f;
+    r.in.angleOk = false;
+    r.run(1000);
+    r.in.windStow = true;
+    r.in.angleFresh = true;
+    r.run(60000);
+    TEST_ASSERT_FLOAT_WITHIN(1.2f, 0.0f, r.angle);
+    TEST_ASSERT_EQUAL(static_cast<int>(FaultCode::AngleSensor), static_cast<int>(r.sm.fault()));
+    TEST_ASSERT_TRUE(logHas(r, "wind stow during angle-sensor recovery"));
+}
+
+static void losing_the_fresh_angle_mid_stow_stops_the_motor_in_the_same_tick() {
+    Rig r;
+    r.angle = 20.0f;
+    r.in.angleOk = false;
+    r.run(1000);
+    r.in.windStow = true;
+    r.in.angleFresh = true;
+    r.run(10000);
+    TEST_ASSERT_TRUE(r.relays.power());
+    r.in.angleFresh = false;
+    r.run(100);
+    TEST_ASSERT_FALSE(r.relays.power());
+}
+
 int main() {
     UNITY_BEGIN();
+    RUN_TEST(wind_during_sensor_fault_without_fresh_angle_does_not_move);
+    RUN_TEST(wind_during_sensor_recovery_stows_with_the_fresh_angle);
+    RUN_TEST(losing_the_fresh_angle_mid_stow_stops_the_motor_in_the_same_tick);
     RUN_TEST(moves_only_beyond_the_threshold_and_stops_within_one_degree);
     RUN_TEST(the_status_tells_the_chosen_direction_before_and_while_the_motor_runs);
     RUN_TEST(a_morning_of_tracking_stays_inside_six_degrees);

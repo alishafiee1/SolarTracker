@@ -171,6 +171,8 @@ public:
         control::Inputs in;
         in.angleDeg = angle_.angleDeg();
         in.angleOk = angle_.ok();
+        in.angleFresh = angle_.freshInRange();
+        if (in.angleFresh && !in.angleOk) angle_.liveAngle(in.angleDeg);
         in.calibrated = angle_.calibrated();
         in.utcEpoch = utc_;
         in.clockValid = clockValid;

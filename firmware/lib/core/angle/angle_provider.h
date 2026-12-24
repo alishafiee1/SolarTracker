@@ -59,6 +59,8 @@ public:
         deg = liveAngle_;
         return hasLive_;
     }
+    // True only when the newest sample was good, defined and inside +-60 degrees (also while a fault is latched).
+    bool freshInRange() const;
     bool calibrated() const { return calibrated_; }
     // Last valid corrected gravity reading (g).
     const hal::Vec3& lastGravity() const { return lastG_; }

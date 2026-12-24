@@ -54,6 +54,7 @@ struct Inputs {
     bool angleOk = true;
     bool angleOutOfRange = false;  // cycle 019
     bool calibrated = true;
+    bool angleFresh = false;  // newest sample good and in range, even while the angle fault is latched (wind stow on recovery)
     int64_t utcEpoch = 0;
     bool clockValid = true;
     bool windStow = false;
@@ -135,6 +136,7 @@ private:
     float limitAngle_ = 0.0f;
     current::CurrentSupervisor currentSup_;
     bool stowFailed_ = false;
+    bool recoverStowLogged_ = false;
 };
 
 const char* stateName(ActiveState s);
