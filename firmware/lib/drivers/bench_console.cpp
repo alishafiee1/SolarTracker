@@ -245,7 +245,10 @@ void handle(const char* cmd, const BenchStatus& s) {
         else if (strcmp(arg, "w") == 0) res = s.ctl->command(control::Command::ManualWest, s.uptimeMs);
         else if (strcmp(arg, "stop") == 0) res = s.ctl->command(control::Command::ManualStop, s.uptimeMs);
         else if (strcmp(arg, "ka") == 0) res = s.ctl->command(control::Command::KeepAlive, s.uptimeMs);
-        else if (strcmp(arg, "reset") == 0) res = s.ctl->command(control::Command::ResetFault, s.uptimeMs);
+        else if (strcmp(arg, "reset") == 0) {
+            if (s.angle) s.angle->clearFault();
+            res = s.ctl->command(control::Command::ResetFault, s.uptimeMs);
+        }
         const control::Status st = s.ctl->status(s.uptimeMs);
         Serial.printf("I ctl: state=%s fault=%s target=%.1f angle=%.1f moving=%d text=%d wait_s=%lu result=%d\n", control::stateName(st.state),
                       control::faultName(st.fault), st.targetDeg, st.angleDeg, st.moving, static_cast<int>(st.text),

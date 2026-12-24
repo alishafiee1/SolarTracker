@@ -230,6 +230,14 @@ void ControlStateMachine::tick(uint32_t nowMs, const Inputs& in) {
     in_ = in;
 
     // Faults that come from outside this class.
+    if (in.angleOk && fault_ == FaultCode::AngleSensor) {  // the provider proved 30 s of good data: only this fault clears by itself
+        if (log_) log_->append(hal::EventType::FaultReset, "angle-sensor auto recovered");
+        fault_ = FaultCode::None;
+        stallAttempts_ = 0;
+        reversed_ = false;
+        stowFailed_ = false;
+        motion_.clearFault();
+    }
     if (!in.angleOk) latch(FaultCode::AngleSensor, nowMs, "angle sensor not answering");
     if (in.resetLoop) latch(FaultCode::ResetLoop, nowMs, "repeated watchdog resets");
     if (motion_.fault() == motion::Fault::MoveTimeout) latch(FaultCode::MoveTimeout, nowMs, "move timeout");

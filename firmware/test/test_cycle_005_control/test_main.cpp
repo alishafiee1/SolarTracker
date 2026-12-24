@@ -401,13 +401,26 @@ static void a_sensor_fault_stops_everything_in_the_same_tick() {
     TEST_ASSERT_FALSE(r.relays.power());
     TEST_ASSERT_EQUAL(static_cast<int>(FaultCode::AngleSensor), static_cast<int>(r.sm.fault()));
     TEST_ASSERT_EQUAL(static_cast<int>(CommandResult::FaultActive), static_cast<int>(r.sm.command(Command::ManualWest, r.time.nowMs())));
-    // The sensor comes back, but the fault stays until it is reset.
+    // Still blind: no power for as long as angleOk is false.
+    const int before = r.powerOns;
+    r.run(5000);
+    TEST_ASSERT_EQUAL_INT(before, r.powerOns);
+    // The provider says the sensor is good again: only this fault clears by itself.
     r.in.angleOk = true;
-    r.run(30000);
-    TEST_ASSERT_EQUAL(static_cast<int>(ActiveState::Fault), static_cast<int>(r.sm.state()));
-    r.sm.command(Command::ResetFault, r.time.nowMs());
     r.run(500);
     TEST_ASSERT_EQUAL(static_cast<int>(FaultCode::None), static_cast<int>(r.sm.fault()));
+    TEST_ASSERT_TRUE(r.sm.state() != ActiveState::Fault);
+}
+
+static void a_stall_fault_is_never_cleared_by_angle_ok() {
+    Rig r;
+    r.angle = sunTarget(r.in.utcEpoch) + 20.0f;
+    r.stuck = true;
+    r.run(200000);
+    TEST_ASSERT_EQUAL(static_cast<int>(FaultCode::Stall), static_cast<int>(r.sm.fault()));
+    r.in.angleOk = true;
+    r.run(30000);
+    TEST_ASSERT_EQUAL(static_cast<int>(FaultCode::Stall), static_cast<int>(r.sm.fault()));
 }
 
 static void a_move_timeout_from_the_motion_layer_becomes_a_fault() {
@@ -453,6 +466,7 @@ int main() {
     RUN_TEST(wind_gets_one_stow_attempt_even_after_a_stall_fault);
     RUN_TEST(a_failed_stow_attempt_is_not_repeated);
     RUN_TEST(a_sensor_fault_stops_everything_in_the_same_tick);
+    RUN_TEST(a_stall_fault_is_never_cleared_by_angle_ok);
     RUN_TEST(a_move_timeout_from_the_motion_layer_becomes_a_fault);
     RUN_TEST(state_changes_are_logged);
     return UNITY_END();

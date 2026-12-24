@@ -309,6 +309,13 @@ void loop() {
                 snprintf(why, sizeof(why), "angle fault cause: sensor did not answer (i2c)");
             eventLog.append(hal::EventType::StateChange, why);
         }
+        if (angleProvider.takeAutoRecovery()) {
+            char d[64];
+            snprintf(d, sizeof(d), "angle sensor auto recovered after 30 s, count %u", static_cast<unsigned>(angleProvider.autoRecoveries()));
+            eventLog.append(hal::EventType::StateChange, d);
+            siteNet.forget("fault:angle-sensor");
+            siteNet.notify("angle-recovered", net::formatNotification(panel->ssid(), "سنسور زاویه برگشت؛ ردیابی ادامه پیدا می‌کند", utcNow(), cfg.tzOffsetMin), now);
+        }
         lastAngleOk = angleProvider.ok();
         controlLoop.tick(now);
         const control::Status st = controller->status(now);  // a new fault goes to the phone (module 011)
