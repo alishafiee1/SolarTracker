@@ -61,5 +61,7 @@ pio run -d firmware -e sim
 python firmware/sim/sim_server.py --speed 10
 ```
 
+Double-click `run-simulator.bat` in the repo root: it builds/runs the simulator and opens both addresses.
+
 Panel: http://127.0.0.1:8080/ (password `sim`). Controls (wind, faults, time speed): http://127.0.0.1:8080/sim.
 The simulated day starts at 07:00 UTC on 21 June 2027 in Kerman. Sessions expire in simulated time, so at high speed log in again.
