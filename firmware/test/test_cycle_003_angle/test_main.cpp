@@ -293,6 +293,71 @@ static void fault_is_latched_until_cleared() {
     TEST_ASSERT_FLOAT_WITHIN(0.3f, 15.0f, p.angleDeg());
 }
 
+static void latchFault(AngleProvider& p, sim::FakeAccel& accel) {
+    accel.setOk(false);
+    for (int i = 0; i < 20; ++i) p.sample();
+    TEST_ASSERT_FALSE(p.ok());
+    accel.setOk(true);
+}
+
+static void auto_recovers_after_300_valid() {
+    sim::FakeAccel accel;
+    AngleProvider p(accel);
+    const Mount m{0, 0, 0};
+    calibrate(p, accel, m);
+    latchFault(p, accel);
+    feed(p, accel, reading(m, 15), 299);
+    TEST_ASSERT_FALSE(p.ok());
+    feed(p, accel, reading(m, 15), 1);
+    TEST_ASSERT_TRUE(p.ok());
+    TEST_ASSERT_FLOAT_WITHIN(0.3f, 15.0f, p.angleDeg());
+    TEST_ASSERT_EQUAL(1, p.autoRecoveries());
+}
+
+static void bad_sample_resets_recovery_count() {
+    sim::FakeAccel accel;
+    AngleProvider p(accel);
+    const Mount m{0, 0, 0};
+    calibrate(p, accel, m);
+    latchFault(p, accel);
+    feed(p, accel, reading(m, 15), 200);
+    accel.setOk(false);
+    p.sample();
+    accel.setOk(true);
+    feed(p, accel, reading(m, 15), 299);
+    TEST_ASSERT_FALSE(p.ok());
+    feed(p, accel, reading(m, 15), 1);
+    TEST_ASSERT_TRUE(p.ok());
+}
+
+static void out_of_range_angle_does_not_recover() {
+    sim::FakeAccel accel;
+    AngleProvider p(accel);
+    const Mount m{0, 0, 0};
+    calibrate(p, accel, m);
+    latchFault(p, accel);
+    feed(p, accel, reading(m, 70), 400);
+    TEST_ASSERT_FALSE(p.ok());
+    TEST_ASSERT_EQUAL(0, p.autoRecoveries());
+}
+
+static void auto_recovery_counter_and_flag() {
+    sim::FakeAccel accel;
+    AngleProvider p(accel);
+    const Mount m{0, 0, 0};
+    calibrate(p, accel, m);
+    latchFault(p, accel);
+    p.clearFault();
+    TEST_ASSERT_EQUAL(0, p.autoRecoveries());
+    TEST_ASSERT_FALSE(p.takeAutoRecovery());
+    latchFault(p, accel);
+    feed(p, accel, reading(m, 15), 300);
+    TEST_ASSERT_TRUE(p.ok());
+    TEST_ASSERT_EQUAL(1, p.autoRecoveries());
+    TEST_ASSERT_TRUE(p.takeAutoRecovery());
+    TEST_ASSERT_FALSE(p.takeAutoRecovery());
+}
+
 // R6: without a valid calibration the provider says so (the state machine then refuses automatic moves).
 static void not_calibrated_by_default() {
     sim::FakeAccel accel;
@@ -492,6 +557,10 @@ int main() {
     RUN_TEST(fault_on_nan_and_impossible_gravity_and_implausible_angle);
     RUN_TEST(out_of_range_angle_is_a_warning_that_clears);
     RUN_TEST(fault_is_latched_until_cleared);
+    RUN_TEST(auto_recovers_after_300_valid);
+    RUN_TEST(bad_sample_resets_recovery_count);
+    RUN_TEST(out_of_range_angle_does_not_recover);
+    RUN_TEST(auto_recovery_counter_and_flag);
     RUN_TEST(not_calibrated_by_default);
     RUN_TEST(calibration_persists);
     RUN_TEST(six_faces_give_offsets_and_gain);

@@ -104,6 +104,7 @@ void AngleProvider::sample() {
         hasLive_ = false;
         cause_ = readOk ? 2 : 1;
         if (readOk) badMag_ = norm(g);
+        recoverRun_ = 0;
         if (invalidRun_ < 255) ++invalidRun_;
         if (invalidRun_ >= kFaultAfterInvalid) {
             fault_ = true;
@@ -118,6 +119,7 @@ void AngleProvider::sample() {
     }
     invalidRun_ = 0;
     if (!calibrated_) {
+        recoverRun_ = 0;
         hasLive_ = false;
         outOfRange_ = false;
         outRun_ = inRun_ = 0;
@@ -130,6 +132,7 @@ void AngleProvider::sample() {
     liveAngle_ = deg;
     const bool out = !defined || fabsf(deg) > kImplausibleDeg;
     if (out) {
+        recoverRun_ = 0;
         inRun_ = 0;
         if (outRun_ < 255) ++outRun_;
         if (outRun_ >= kWarnSamples && !outOfRange_) {
@@ -142,7 +145,17 @@ void AngleProvider::sample() {
     outRun_ = 0;
     if (inRun_ < 255) ++inRun_;
     if (inRun_ >= kWarnSamples) outOfRange_ = false;
-    if (fault_) return;
+    if (fault_) {
+        pushAngle(deg);  // keep the window filling so the angle is right the moment the fault clears
+        if (++recoverRun_ >= kRecoverAfterValid) {
+            fault_ = false;
+            recoverRun_ = 0;
+            invalidRun_ = 0;
+            ++autoRecoveries_;
+            autoRecoveryFlag_ = true;
+        }
+        return;
+    }
     pushAngle(deg);
 }
 
@@ -157,6 +170,7 @@ float AngleProvider::angleDeg() const {
 void AngleProvider::clearFault() {
     fault_ = false;
     invalidRun_ = 0;
+    recoverRun_ = 0;
     windowCount_ = 0;
     windowPos_ = 0;
 }

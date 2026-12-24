@@ -13,6 +13,7 @@ namespace angle {
 constexpr size_t kAverageSamples = 5;     // R4: moving average length
 constexpr size_t kCaptureSamples = 50;    // R3: 5 s at 10 Hz
 constexpr uint8_t kFaultAfterInvalid = 20; // R5, cycle 034: consecutive bad samples before the fault latches (2 s at 10 Hz; was 0.5 s: a contact glitch while the board was pressed latched it)
+constexpr uint16_t kRecoverAfterValid = 300; // a latched fault clears by itself after 30 s (300 samples at 10 Hz) of good in-range data
 constexpr uint8_t kWarnSamples = 5;       // cycle 019 R2: consecutive samples to raise or clear the out-of-range warning
 
 struct AngleCalibration {
@@ -72,6 +73,14 @@ public:
     uint16_t glitches() const { return glitches_; }
     uint8_t lastGlitchSamples() const { return lastGlitchRun_; }
     void clearFault();
+    // Faults that cleared by themselves after kRecoverAfterValid good samples (manual clearFault() does not count).
+    uint16_t autoRecoveries() const { return autoRecoveries_; }
+    // True once after each automatic recovery, then false until the next one.
+    bool takeAutoRecovery() {
+        const bool f = autoRecoveryFlag_;
+        autoRecoveryFlag_ = false;
+        return f;
+    }
 
     // Non-blocking calibration capture: begin, keep calling sample(), poll captureResult().
     // East needs a finished Horizontal capture first (returns false otherwise).
@@ -124,6 +133,9 @@ private:
     uint8_t lastGlitchRun_ = 0;
     float badMag_ = 0.0f;
     bool fault_ = false;
+    uint16_t recoverRun_ = 0;
+    uint16_t autoRecoveries_ = 0;
+    bool autoRecoveryFlag_ = false;
     uint8_t outRun_ = 0;
     uint8_t inRun_ = 0;
     bool outOfRange_ = false;
